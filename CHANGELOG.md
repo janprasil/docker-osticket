@@ -1,3 +1,22 @@
+## 3.8.0 2026-12-31 <prasil.honza at gmail dot com>
+
+   ### Security
+      - PHP 8.2 -> 8.4.29. Fixes PHP2Shell (CVE-2026-109618, CVE-2026-109619) and the
+        critical PHP fixes released on 2026-11-19 and 2026-12-17. PHP 8.2 is EOL on 2026-12-31.
+      - osTicket v1.18.3 -> v1.18.5 (security fixes from v1.18.4 and v1.18.5)
+      - Build fails if the installed PHP is older than 8.4.29
+
+   ### Changed
+      - Base image is now `nfrastack/nginx-php-fpm` on Debian Bookworm, pinned by digest.
+        `tiredofit/nginx-php-fpm` is no longer available and Bullseye gets no new PHP builds.
+      - PHP extension variables are now `PHP_MODULE_ENABLE_*` (was `PHP_ENABLE_*`)
+      - Warn on start when the files in the webroot do not match the image's osTicket version
+
+   ### Removed
+      - Field Radio Buttons plugin, its repository no longer exists
+      - Overrides for bugs in the old base image (`20-php-fpm`, `php-fpm.conf`)
+
+
 ## 3.7.0 2026-04-27 <prasil.honza at gmail dot com>
 
    ### Changed
