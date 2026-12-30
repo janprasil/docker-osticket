@@ -101,15 +101,15 @@ The following directories are used for configuration and can be mapped for persi
 
 #### Base Images used
 
-This image relies on an [Alpine Linux](https://hub.docker.com/r/tiredofit/alpine) or [Debian Linux](https://hub.docker.com/r/tiredofit/debian) base image that relies on an [init system](https://github.com/just-containers/s6-overlay) for added capabilities. Outgoing SMTP capabilities are handlded via `msmtp`. Individual container performance monitoring is performed by [zabbix-agent](https://zabbix.com). Additional tools include: `bash`,`curl`,`less`,`logrotate`,`nano`.
+This image relies on a Debian Linux base image that relies on an [init system](https://github.com/just-containers/s6-overlay) for added capabilities. Outgoing SMTP capabilities are handlded via `msmtp`. Individual container performance monitoring is performed by [zabbix-agent](https://zabbix.com). Additional tools include: `bash`,`curl`,`less`,`logrotate`,`nano`.
 
 Be sure to view the following repositories to understand all the customizable options:
 
 | Image                                                         | Description                            |
 | ------------------------------------------------------------- | -------------------------------------- |
-| [OS Base](https://github.com/tiredofit/docker-debian/)        | Customized Image based on Debian Linux |
-| [Nginx](https://github.com/tiredofit/docker-nginx/)           | Nginx webserver                        |
-| [PHP-FPM](https://github.com/tiredofit/docker-nginx-php-fpm/) | PHP Interpreter                        |
+| [OS Base](https://github.com/nfrastack/container-base/)        | Customized Image based on Debian Linux |
+| [Nginx](https://github.com/nfrastack/container-nginx/)           | Nginx webserver                        |
+| [PHP-FPM](https://github.com/nfrastack/container-nginx-php-fpm/) | PHP Interpreter                        |
 
 
 | Parameter         | Description                                                                 | default                 |
@@ -117,6 +117,7 @@ Be sure to view the following repositories to understand all the customizable op
 | `INSTALL_SECRET`  | A Large and Random Installation String (Auto Generates on Install if empty) |                         |
 | `INSTALL_EMAIL`   | Installer Email (Use different email then ADMIN_EMAIL)                      | `helpdesk@example.com`  |
 | `INSTALL_NAME`    | Site Name                                                                   | `My Helpdesk`           |
+| `INSTALL_URL`     | Public URL of the helpdesk, only used on first install                       | `http://localhost`      |
 | `ADMIN_FIRSTNAME` | First name of Admin User                                                    |                         |
 | `ADMIN_LASTNAME`  | Last name of Admin User                                                     |                         |
 | `ADMIN_EMAIL`     | Admin Email address (Make sure it is different than INSTALL_EMAIL)          |                         |
@@ -154,6 +155,20 @@ For debugging and maintenance purposes you may want access the containers shell.
 ``bash
 docker exec -it (whatever your container name is) bash
 ``
+### Upgrading osTicket
+
+osTicket files are copied to `/www/osticket` only on first install. If that directory is a persistent volume, a new image updates PHP but **not** osTicket itself. The container logs a warning on start when the versions differ.
+
+1. Back up the database and the `/www/osticket` volume.
+2. Copy the new files over the old ones. This overwrites local changes to osTicket core files; `ost-config.php` is regenerated on every start.
+
+   ```bash
+   docker exec osticket-app sh -c 'cp -R /assets/install/* /www/osticket/'
+   docker restart osticket-app
+   ```
+
+3. Log in to `/scp` as an administrator and run the database upgrade if osTicket asks for it.
+
 ## Support
 
 These images were built to serve a specific need in a production environment and gradually have had more functionality added based on requests from the community.

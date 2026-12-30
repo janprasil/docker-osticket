@@ -48,6 +48,9 @@ function convertStrToBool($varName, $default) {
    return $default;
 }
 
+// Required by the osTicket installer since v1.18.5
+$vars['helpdesk_url'] = $vars['url'];
+
 // Override Helpdesk URL. Only applied during database installation.
 define("URL",$vars['url']);
 

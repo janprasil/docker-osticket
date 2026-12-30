@@ -1,8 +1,8 @@
 #!/command/with-contenv bash
 
-source /assets/functions/00-container
+source /container/base/functions/container/init
 prepare_service
-PROCESS_NAME="osticket"
+SERVICE_NAME="osticket"
 
 check_service_initialized init 20-php-fpm
 
@@ -27,7 +27,9 @@ if [ -n "${CRON_PERIOD}" ] ; then
 fi
 
 ### Adjust Runtime Variables
-sed -i "s#<CRON_INTERVAL>#${CRON_INTERVAL}#g" /assets/cron/osticket.txt
+sed -i "s#<CRON_INTERVAL>#${CRON_INTERVAL}#g" /container/cron/osticket
+# Base image turns every CRON_* variable into a job; this one is not a job
+rm -f /container/cron/interval
 sed -i "s#<WEBROOT>#${NGINX_WEBROOT}#g" /assets/setup/install.php
 
 ### Check to see if this is a new install, if yes copy information from assets create directories...
@@ -40,6 +42,10 @@ if [ ! -f "${NGINX_WEBROOT}"/index.php ] ; then
    chmod -R u+rw "${NGINX_WEBROOT}"
    chown -R root:root "${NGINX_WEBROOT}"/setup_hidden
    chmod 700 "${NGINX_WEBROOT}"/setup_hidden
+fi
+
+if [ "$(cat "${NGINX_WEBROOT}"/include/.image-version 2>/dev/null)" != "${OSTICKET_VERSION}" ] ; then
+    print_warn "Files in ${NGINX_WEBROOT} are not osTicket ${OSTICKET_VERSION} from this image. See 'Upgrading osTicket' in the README."
 fi
 
 # Automate installation

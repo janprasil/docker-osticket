@@ -1,14 +1,11 @@
-ARG DISTRO=debian
-ARG DISTRO_VARIANT=bullseye
-ARG PHP_VERSION=8.2
-
-FROM docker.io/tiredofit/nginx-php-fpm:${PHP_VERSION}-${DISTRO}-${DISTRO_VARIANT}
+# Pinned: newer debian_trixie builds of this tag family ship an older, vulnerable PHP.
+FROM docker.io/nfrastack/nginx-php-fpm:8.4-debian_bookworm@sha256:24743b310f0fc85daef325da5d8e7897210644f8127b2c7328f73fae9a1c530a
 LABEL maintainer="Dave Conroy (github.com/tiredofit)"
 
 ARG OSTICKET_VERSION
 ARG OSTICKET_PLUGINS_VERSION
 
-ENV OSTICKET_VERSION=${OSTICKET_VERSION:-"v1.18.3"} \
+ENV OSTICKET_VERSION=${OSTICKET_VERSION:-"v1.18.5"} \
     OSTICKET_PLUGINS_VERSION=${OSTICKET_PLUGINS_VERSION:-"develop"} \
     OSTICKET_REPO_URL=${OSTICKET_REPO_URL:-"https://github.com/osticket/osticket"} \
     OSTICKET_PLUGINS_REPO_URL=${OSTICKET_REPO_URL:-"https://github.com/osTicket/osTicket-plugins"} \
@@ -17,38 +14,50 @@ ENV OSTICKET_VERSION=${OSTICKET_VERSION:-"v1.18.3"} \
     CRON_INTERVAL=10 \
     MEMCACHE_PORT=11211 \
     PHP_TIMEOUT=180 \
-    PHP_ENABLE_CURL=TRUE \
-    PHP_ENABLE_FILEINFO=TRUE \
-    PHP_ENABLE_IMAP=TRUE \
-    PHP_ENABLE_LDAP=TRUE \
-    PHP_ENABLE_MYSQLI=TRUE \
-    PHP_ENABLE_OPENSSL=FALSE \
+    PHP_MODULE_ENABLE_CURL=TRUE \
+    PHP_MODULE_ENABLE_FILEINFO=TRUE \
+    PHP_MODULE_ENABLE_IMAP=TRUE \
+    PHP_MODULE_ENABLE_LDAP=TRUE \
+    PHP_MODULE_ENABLE_MYSQLI=TRUE \
+    PHP_MODULE_ENABLE_ZIP=TRUE \
     PHP_ENABLE_CREATE_SAMPLE_PHP=FALSE \
-    PHP_ENABLE_ZIP=TRUE \
+    PHPFPM_USER=nginx \
+    PHPFPM_LOG_ERROR_PATH=/www/logs/php-fpm/ \
+    PHPFPM_POOL_DEFAULT_LOG_PATH=/www/logs/php-fpm/ \
+    NGINX_CREATE_SAMPLE_HTML=FALSE \
+    NGINX_ENABLE_DENY_HIDDEN_FILES=TRUE \
+    NGINX_ENABLE_EXPLOIT_PROTECTION=TRUE \
+    NGINX_INDEX_FILE=index.php \
+    NGINX_LOG_ACCESS_PATH=/www/logs/nginx/ \
+    NGINX_LOG_BLOCKED_PATH=/www/logs/nginx/ \
+    NGINX_LOG_ERROR_PATH=/www/logs/nginx/ \
     NGINX_SITE_ENABLED=osticket \
     NGINX_WEBROOT=/www/osticket \
-    ZABBIX_AGENT_TYPE=classic \
+    CONTAINER_ENABLE_MESSAGING=TRUE \
     IMAGE_NAME="janprasil/docker-osticket" \
     IMAGE_REPO_URL="https://github.com/janprasil/docker-osticket/"
 
 ### Dependency Installation
-RUN source /assets/functions/00-container && \
+RUN source /container/base/functions/container/build && \
     set -x && \
+    mkdir -p "/container/build/${IMAGE_NAME/\//_}" && \
     package update && \
     package upgrade && \
     package install  \
                     git \
                     libldap-common \
                     openssl \
-                    php${PHP_VERSION}-memcached \
                     tar \
                     wget \
                     zlib1g \
                     && \
+    # Fail the build if apt did not deliver a PHP with the 2026-12-17 security fixes
+    php -r 'exit(version_compare(PHP_VERSION, "8.4.29", "<") ? 1 : 0);' && \
     \
 ### Download & Prepare OSTicket for Install
     clone_git_repo "${OSTICKET_REPO_URL}" "${OSTICKET_VERSION}" /assets/install && \
-    chown -R "${NGINX_USER}":"${NGINX_GROUP}" /assets/install && \
+    echo "${OSTICKET_VERSION}" > /assets/install/include/.image-version && \
+    chown -R nginx:www-data /assets/install && \
     chmod -R a+rX /assets/install/ && \
     chmod -R u+rw /assets/install/ && \
     mv /assets/install/setup /assets/install/setup_hidden && \
@@ -71,8 +80,6 @@ RUN source /assets/functions/00-container && \
     clone_git_repo  https://github.com/clonemeagain/plugin-autocloser master /assets/install/include/plugins/auto-closer && \
     ## Fetch Note
     clone_git_repo  https://github.com/bkonetzny/osticket-fetch-note master /assets/install/include/plugins/fetch-note && \
-    ## Field Radio Buttons
-    clone_git_repo  https://github.com/Micke1101/OSTicket-plugin-field-radiobuttons master /assets/install/include/plugins/field-radiobuttons && \
     ## Mentioner
     clone_git_repo  https://github.com/clonemeagain/osticket-plugin-mentioner master /assets/install/include/plugins/mentioner && \
     ## Multi LDAP Auth
@@ -90,7 +97,7 @@ RUN source /assets/functions/00-container && \
     \
     ### Log Miscellany Installation
     touch /var/log/msmtp.log && \
-    chown "${NGINX_USER}":"${NGINX_GROUP}" /var/log/msmtp.log && \
+    chown nginx:www-data /var/log/msmtp.log && \
    \
 ## Cleanup
     package cleanup && \
