@@ -1,3 +1,9 @@
+## 3.8.1 2026-12-31 <prasil.honza at gmail dot com>
+
+   ### Fixed
+      - OAuth2 login crashed with `Interface "Psr\Http\Message\RequestFactoryInterface" not found`
+
+
 ## 3.8.0 2026-12-31 <prasil.honza at gmail dot com>
 
    ### Security

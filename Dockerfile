@@ -69,6 +69,8 @@ RUN source /container/base/functions/container/build && \
     php make.php hydrate && \
     for plugin in $(find * -maxdepth 0 -type d ! -path doc ! -path lib); do cp -r ${plugin} /assets/install/include/plugins; done; \
     cp -R /usr/src/plugins/*.phar /assets/install/include/plugins/ && \
+    # The autoloader looks for the PSR-17 interfaces in Message, the plugins ship them in Factory
+    for plugin in auth-oauth2 storage-s3; do cp /assets/install/include/plugins/${plugin}/lib/Psr/Http/Factory/*.php /assets/install/include/plugins/${plugin}/lib/Psr/Http/Message/ || exit 1; done && \
     cd / && \
     \
 # Add Community Plugins
